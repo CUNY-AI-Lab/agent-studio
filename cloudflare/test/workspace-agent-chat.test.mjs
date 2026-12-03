@@ -1376,6 +1376,17 @@ test('repeated framework turns preserve corrections across Stop during a tool an
       });
     },
   });
+  // Stop must land after the reply has recorded the tool call. The tool starts
+  // before the reply stream applies that chunk, and which finishes first
+  // depends on the runtime's stream scheduling.
+  let toolCallStreamed;
+  const toolCallInReply = new Promise((resolve) => { toolCallStreamed = resolve; });
+  const broadcastChatMessage = agent._broadcastChatMessage.bind(agent);
+  agent._broadcastChatMessage = (message, exclude) => {
+    const chunk = message.body ? JSON.parse(message.body) : null;
+    if (chunk?.type === 'tool-input-available' && chunk.toolCallId === 'chart-revision') toolCallStreamed();
+    return broadcastChatMessage(message, exclude);
+  };
   const legacyWorkspace = {
     id: 'workspace-1', name: 'Survey workspace', description: 'Retain this description',
     createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString(),
@@ -1396,7 +1407,7 @@ test('repeated framework turns preserve corrections across Stop during a tool an
   }
   await submit('initial-survey', 'Use the uploaded survey. Keep all original emotion labels in a count chart.');
   const correction = submit('correct-chart', 'Combine capitalization variants, but keep anxious and nervous separate.');
-  await toolEntered;
+  await Promise.all([toolEntered, toolCallInReply]);
   await agent.onMessage(testConnection(), JSON.stringify({ type: 'cf_agent_chat_request_cancel', id: 'correct-chart' }));
   await correction;
   assert.equal(toolSignal.aborted, true);
