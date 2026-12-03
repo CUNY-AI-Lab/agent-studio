@@ -20,7 +20,7 @@ jobs:
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22'
+          node-version: '24.22.3'
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -46,7 +46,7 @@ jobs:
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22'
+          node-version: '24.22.3'
 
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
         with:
@@ -121,7 +121,7 @@ jobs:
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: '22'
+          node-version: '24.22.3'
 
       - name: Set up Bun
         env:
@@ -258,7 +258,7 @@ jobs:
           ' <<<"$version" >/dev/null
           jq -e '
             .resources.script_runtime.compatibility_flags ==
-              ["nodejs_compat", "enable_request_signal", "request_signal_passthrough", "global_fetch_strictly_public"] and
+              ["nodejs_compat", "enable_request_signal", "request_signal_passthrough", "global_fetch_strictly_public", "webcrypto_modern_algorithms"] and
             .resources.script_runtime.exports.AgentStudioReadiness.type == "worker" and
             ([.resources.bindings[]?
               | select(.type == "service"
