@@ -10,7 +10,8 @@
     "nodejs_compat",
     "enable_request_signal",
     "request_signal_passthrough",
-    "global_fetch_strictly_public"
+    "global_fetch_strictly_public",
+    "webcrypto_modern_algorithms"
   ],
   "observability": {
     "enabled": true,
@@ -80,7 +81,8 @@
         "nodejs_compat",
         "enable_request_signal",
         "request_signal_passthrough",
-        "global_fetch_strictly_public"
+        "global_fetch_strictly_public",
+        "webcrypto_modern_algorithms"
       ],
       "version_metadata": {
         "binding": "CF_VERSION_METADATA"

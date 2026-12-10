@@ -632,6 +632,7 @@ function workerConfig(entryFile, port) {
       'nodejs_compat',
       'enable_request_signal',
       'request_signal_passthrough',
+      'webcrypto_modern_algorithms',
     ],
     worker_loaders: [{ binding: 'LOADER' }],
     durable_objects: {
