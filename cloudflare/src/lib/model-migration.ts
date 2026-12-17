@@ -1,4 +1,5 @@
 import type { Env } from '../env';
+import { DEFAULT_CAIL_MODEL } from './cail-model';
 import { updateWorkspaceWithRetry } from './workspaces';
 
 // One-time stored-selection migration, verified against Gateway's native inventory
@@ -7,7 +8,7 @@ import { updateWorkspaceWithRetry } from './workspaces';
 const legacyModelIds = new Map([
   ['@cf/aisingapore/gemma-sea-lion-v4-27b-it', 'gemma-sea-lion-v4-27b-it'],
   ['@cf/deepseek-ai/deepseek-r1-distill-qwen-32b', 'deepseek-r1-distill-qwen-32b'],
-  ['@cf/deepseek-ai/deepseek-v4-flash-0731', 'deepseek-v4-flash-0731'],
+  ['@cf/deepseek-ai/deepseek-v4-flash-0731', DEFAULT_CAIL_MODEL],
   ['@cf/deepseek-ai/deepseek-v4-pro-0813', 'deepseek-v4-pro-0813'],
   ['@cf/google/gemma-2b-it-lora', 'gemma-2b-it-lora'],
   ['@cf/google/gemma-4-26b-a4b-it', 'gemma-4-26b-a4b-it'],
@@ -32,8 +33,14 @@ const legacyModelIds = new Map([
   ['@cf/qwen/qwen3.8-27b', 'qwen3.8-27b'],
   ['@cf/qwen/qwq-32b', 'qwq-32b'],
   ['@cf/zai-org/glm-4.7-flash', 'glm-4.7-flash'],
-  ['@cf/zai-org/glm-5.2', 'glm-5.2'],
+  ['@cf/zai-org/glm-5.2', DEFAULT_CAIL_MODEL],
   ['@cf/zai-org/glm-5.3-flash', 'glm-5.3-flash'],
+  // Earlier defaults. A new workspace saves the default of the day, so without
+  // these it would stay on that release after the Gateway stops offering it.
+  ['glm-5.2', DEFAULT_CAIL_MODEL],
+  ['deepseek-v4-flash-0731', DEFAULT_CAIL_MODEL],
+  ['deepseek-v4.1-flash', DEFAULT_CAIL_MODEL],
+  ['deepseek-v4.1-flash-1017', DEFAULT_CAIL_MODEL],
 ]);
 
 export function migratedModelId(modelId: string): string | undefined {

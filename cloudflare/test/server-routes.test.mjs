@@ -370,7 +370,7 @@ test('new workspaces store the default model and preserve catalog-validated choi
   configureRequiredIdentity(env, jwks);
   const headers = keyringHeaders(token, gatewayToken);
   env.GATEWAY = { fetch: async () => Response.json({ object: 'list', data: [
-    { id: 'glm-5.2', capabilities: ['text-generation', 'function-calling'] },
+    { id: 'glm-5.3', capabilities: ['text-generation', 'function-calling'] },
   ] }) };
   const session = new Session(env);
   await session.request(app, '/api/session', { headers });
@@ -380,16 +380,16 @@ test('new workspaces store the default model and preserve catalog-validated choi
   const workspace = (await created.json()).workspace;
   assert.equal(workspace.model, DEFAULT_CAIL_MODEL);
   const patched = await session.request(app, `/api/workspaces/${workspace.id}`, {
-    ...jsonInit('PATCH', { model: 'glm-5.2' }), headers,
+    ...jsonInit('PATCH', { model: 'glm-5.3' }), headers,
   });
   assert.equal(patched.status, 200);
-  assert.equal((await patched.json()).workspace.model, 'glm-5.2');
+  assert.equal((await patched.json()).workspace.model, 'glm-5.3');
   const rejected = await session.request(app, `/api/workspaces/${workspace.id}`, {
     ...jsonInit('PATCH', { model: 'unknown-model' }), headers,
   });
   assert.equal(rejected.status, 400);
   const reloaded = await session.request(app, `/api/workspaces/${workspace.id}`, { headers });
-  assert.equal((await reloaded.json()).workspace.model, 'glm-5.2');
+  assert.equal((await reloaded.json()).workspace.model, 'glm-5.3');
 });
 
 test('concurrent anonymous reads issue independent cookies and reject a mixed CSRF session', async () => {
@@ -2143,7 +2143,7 @@ test('import: a valid bundle creates a workspace and its files (round-trip)', as
   assert.equal(res.status, 201);
   const body = await res.json();
   assert.equal(body.workspace.name, 'Roundtrip');
-  assert.equal(body.workspace.model, 'deepseek-v4-flash-0731');
+  assert.equal(body.workspace.model, 'deepseek-v4.1-flash-1214');
   assert.match(body.workspaceId, /\S/);
 
   // File landed in the agent, and the workspace is listable.

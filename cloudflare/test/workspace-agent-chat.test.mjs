@@ -1332,8 +1332,8 @@ test('repeated framework turns preserve corrections across Stop during a tool an
     async fetch(input, init) {
       if (String(input).endsWith('/v1/models')) {
         catalogCalls += 1;
-        // The legacy workspace below migrates to the 0731 ID, which must be in the catalog regardless of the current default.
-        return Response.json({ object: 'list', data: [{ id: 'deepseek-v4-flash-0731', capabilities: ['text-generation', 'function-calling'] }] });
+        // The legacy workspace below moves to the current default.
+        return Response.json({ object: 'list', data: [{ id: 'deepseek-v4.1-flash-1214', capabilities: ['text-generation', 'function-calling'] }] });
       }
       requests.push(JSON.parse(init.body));
       const counting = requests.length === 1;
@@ -1413,8 +1413,8 @@ test('repeated framework turns preserve corrections across Stop during a tool an
     assert.ok(requests[4].messages.some((sent) => sent.role === 'user' && sent.content === message.parts[0].text));
   }
   assert.equal(catalogCalls, 1, 'the migrated selection gets one capability proof');
-  for (const request of requests) assert.equal(request.model, 'deepseek-v4-flash-0731');
-  const canonicalWorkspace = { ...legacyWorkspace, model: 'deepseek-v4-flash-0731' };
+  for (const request of requests) assert.equal(request.model, 'deepseek-v4.1-flash-1214');
+  const canonicalWorkspace = { ...legacyWorkspace, model: 'deepseek-v4.1-flash-1214' };
   assert.deepEqual(await getWorkspace(agent.env, sessionId, legacyWorkspace.id), canonicalWorkspace);
   assert.deepEqual(agent.state.workspace, canonicalWorkspace);
   const finalMessages = requests[4].messages;
