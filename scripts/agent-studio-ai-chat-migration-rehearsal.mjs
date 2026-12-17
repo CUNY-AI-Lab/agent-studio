@@ -649,7 +649,7 @@ function workerConfig(entryFile, port) {
       SESSION_SECRET,
       CAIL_LOG_ENV: 'test',
       CAIL_REQUIRE_IDENTITY: 'false',
-      CAIL_MODEL: 'deepseek-v4.1-flash-1017',
+      CAIL_MODEL: 'deepseek-v4.1-flash-1214',
       CAIL_CANONICAL_ORIGIN: `http://127.0.0.1:${port}`,
     },
   };
