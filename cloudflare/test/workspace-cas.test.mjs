@@ -73,12 +73,28 @@ test('opening a legacy selection migrates its exact variant once without a catal
   await putWorkspace(env, sessionId, legacy);
   const opened = await session.request(app, `/api/workspaces/${workspace.id}`);
   assert.equal(opened.status, 200);
-  assert.deepEqual((await opened.json()).workspace, { ...legacy, model: 'deepseek-v4-flash-0731' });
+  assert.deepEqual((await opened.json()).workspace, { ...legacy, model: 'deepseek-v4.1-flash-1214' });
   const persisted = await getWorkspaceWithEtag(env, sessionId, workspace.id);
-  assert.equal(persisted.workspace.model, 'deepseek-v4-flash-0731');
+  assert.equal(persisted.workspace.model, 'deepseek-v4.1-flash-1214');
   await session.request(app, `/api/workspaces/${workspace.id}`);
   assert.equal((await getWorkspaceWithEtag(env, sessionId, workspace.id)).etag, persisted.etag);
 });
+
+for (const saved of ['glm-5.2', 'deepseek-v4-flash-0731', 'deepseek-v4.1-flash', 'deepseek-v4.1-flash-1017']) {
+  test(`opening a workspace saved with the earlier default ${saved} moves it to the current default`, async () => {
+    const { env } = makeEnv();
+    const { session, sessionId } = await openSession(app, env);
+    const created = await session.request(app, '/api/workspaces', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Saved earlier' }),
+    });
+    const workspace = (await created.json()).workspace;
+    await putWorkspace(env, sessionId, { ...workspace, model: saved });
+    const opened = await session.request(app, `/api/workspaces/${workspace.id}`);
+    assert.equal((await opened.json()).workspace.model, 'deepseek-v4.1-flash-1214');
+    assert.equal((await getWorkspaceWithEtag(env, sessionId, workspace.id)).workspace.model, 'deepseek-v4.1-flash-1214');
+  });
+}
 
 test('opening an unknown legacy variant preserves the choice for explicit replacement', async () => {
   const { env } = makeEnv();
@@ -107,7 +123,7 @@ test('model migration preserves a concurrent canonical selection and title after
     model: '@cf/deepseek-ai/deepseek-v4-flash-0731',
   };
   await putWorkspace(env, sessionId, workspace);
-  const concurrent = { ...workspace, model: 'glm-5.2', name: 'Concurrent title' };
+  const concurrent = { ...workspace, model: 'glm-5.3', name: 'Concurrent title' };
   const originalPut = r2.put.bind(r2);
   let injected = false;
   r2.put = async (key, value, options) => {
