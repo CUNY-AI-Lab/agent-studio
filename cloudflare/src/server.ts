@@ -46,8 +46,8 @@ import {
   ModelCatalogQuotaError,
   supportsFunctionCalling,
 } from './lib/cail-models';
-import { resolveCailModelName } from './lib/cail-model';
-import { migratedModelId, migrateWorkspaceModel } from './lib/model-migration';
+import { currentDefaultModel } from './lib/cail-model';
+import { migrateWorkspaceModel, withCurrentModel } from './lib/model-migration';
 import { cailAuthRequiredResponse } from './lib/cail-identity';
 import {
   layoutPatchSchema,
@@ -269,7 +269,7 @@ async function requireWorkspace(
   if (workspace.deleting && c.req.method !== 'DELETE') {
     return jsonError(c, 404, 'not_found', 'Workspace not found');
   }
-  if (workspace.model && migratedModelId(workspace.model)) {
+  if (withCurrentModel(workspace)) {
     const migration = await migrateWorkspaceModel(c.env, sessionId, workspaceId);
     if (!migration.ok) {
       return migration.reason === 'not-found'
@@ -410,12 +410,11 @@ app.get('/api/session', async (c) => {
 
 app.get('/api/models', async (c) => {
   requireSession(c);
-  const { models } = await fetchCailModels({
-    env: c.env,
-    identityJwt: cailGatewayJwt(c),
-  });
-  const configuredDefault = resolveCailModelName(c.env);
-  const defaultEntry = models.find((model) => model.id === configuredDefault);
+  const [{ models }, defaultModel] = await Promise.all([
+    fetchCailModels({ env: c.env, identityJwt: cailGatewayJwt(c) }),
+    currentDefaultModel(c.env),
+  ]);
+  const defaultEntry = models.find((model) => model.id === defaultModel);
   if (!defaultEntry || !supportsFunctionCalling(defaultEntry)) {
     throw new ModelCatalogDefaultError();
   }
@@ -527,12 +526,10 @@ app.post('/api/gallery/:id', async (c) => {
     id: workspaceId,
     name: item.title,
     description: `Cloned from gallery: ${item.description}`,
-    model: resolveCailModelName(c.env),
   });
   workspace.createdAt = now;
   workspace.updatedAt = now;
 
-  if (workspace.model) workspace.model = migratedModelId(workspace.model) ?? workspace.model;
   let agent: Awaited<ReturnType<typeof getWorkspaceAgent>> | null = null;
 
   try {
@@ -591,7 +588,6 @@ app.post('/api/workspaces', async (c) => {
     id: createOpaqueId(),
     name: body.name,
     description: body.description,
-    model: resolveCailModelName(c.env),
   });
 
   let agent: Awaited<ReturnType<typeof getWorkspaceAgent>> | null = null;
@@ -647,15 +643,16 @@ app.post('/api/workspaces/import', async (c) => {
 
   const workspaceId = createOpaqueId();
   const now = new Date().toISOString();
-  const workspace: WorkspaceRecord = {
+  const imported: WorkspaceRecord = {
     id: workspaceId,
     name: bundle.workspace.name.trim() || 'Imported Workspace',
     description: bundle.workspace.description,
     createdAt: now,
     updatedAt: now,
-    model: bundle.workspace.model ?? resolveCailModelName(c.env),
+    model: bundle.workspace.model,
+    modelChosen: bundle.workspace.modelChosen,
   };
-  if (workspace.model) workspace.model = migratedModelId(workspace.model) ?? workspace.model;
+  const workspace = withCurrentModel(imported) ?? imported;
   let agent: Awaited<ReturnType<typeof getWorkspaceAgent>> | null = null;
 
   try {
@@ -813,8 +810,10 @@ app.patch('/api/workspaces/:id', async (c) => {
     return jsonError(c, 400, 'invalid_request', "That didn't work.");
   }
   const patch = parsed.data;
+  let defaultModel: string | undefined;
   if (patch.model !== undefined) {
     const { models } = await fetchCailModels({ env: c.env, identityJwt: cailGatewayJwt(c) });
+    defaultModel = await currentDefaultModel(c.env);
     try {
       requireFunctionCallingModel(models, patch.model);
     } catch (error) {
@@ -828,7 +827,12 @@ app.patch('/api/workspaces/:id', async (c) => {
     const next: WorkspaceRecord = { ...current, updatedAt: new Date().toISOString() };
     if (patch.name !== undefined) next.name = patch.name;
     if (patch.description !== undefined) next.description = patch.description;
-    if (patch.model !== undefined) next.model = patch.model;
+    if (patch.model !== undefined) {
+      // Choosing the default means following it, so only another model is saved.
+      const follows = patch.model === defaultModel;
+      next.model = follows ? undefined : patch.model;
+      next.modelChosen = follows ? undefined : true;
+    }
     return next;
   });
   if (!result.ok) {

@@ -45,7 +45,7 @@ import {
 } from '../src/lib/cail-identity.ts';
 import {
   createCailModel,
-  resolveCailModelName,
+  currentDefaultModel,
   DEFAULT_CAIL_MODEL,
 } from '../src/lib/cail-model.ts';
 
@@ -454,14 +454,38 @@ test('cailAuthRequiredResponse is a 401 with the canonical nested envelope', asy
   }), null);
 });
 
-test('resolveCailModelName honors the override and default', () => {
-  assert.equal(DEFAULT_CAIL_MODEL, 'deepseek-v4.1-flash-1214');
-  assert.equal(
-    resolveCailModelName({ CAIL_MODEL: 'gpt-oss-120b' }),
-    'gpt-oss-120b',
-  );
-  assert.equal(resolveCailModelName({}), DEFAULT_CAIL_MODEL);
-  assert.equal(resolveCailModelName({ CAIL_MODEL: 'cail/gpt-4.1-nano' }), DEFAULT_CAIL_MODEL);
+test('the default model is the pin, else the Gateway\'s first recommended tool-calling model', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 0 });
+  const warnings = t.mock.method(console, 'warn', () => {});
+  const row = (id, order, capabilities) => ({
+    id, object: 'model', recommended: true, tier: 'recommended', order, status: 'active', modality: 'text',
+    provider: 'workers-ai', upstream_model: id, pricing_known: 'catalog', streaming: true, sunset: null,
+    capabilities, context_length: 1000, registry_url: null,
+  });
+  let catalog = null;
+  const paths = [];
+  const env = {
+    CAIL_API_BASE: 'https://cail.test',
+    GATEWAY: { fetch: async (input) => {
+      paths.push(new URL(String(input)).pathname);
+      return catalog ? Response.json(catalog) : new Response('down', { status: 503 });
+    } },
+  };
+  assert.equal(await currentDefaultModel({ ...env, CAIL_MODEL: 'gpt-oss-120b' }), 'gpt-oss-120b');
+  assert.equal(await currentDefaultModel({}), DEFAULT_CAIL_MODEL);
+  assert.deepEqual(paths, [], 'neither a pin nor a missing binding reads the catalog');
+
+  assert.equal(await currentDefaultModel(env), DEFAULT_CAIL_MODEL);
+  assert.deepEqual(paths, ['/v1/catalog']);
+  assert.deepEqual(warnings.mock.calls.map((call) => call.arguments), [['model_catalog_unavailable']]);
+
+  catalog = { object: 'list', data: [
+    row('third', 3, ['text-generation', 'function-calling']),
+    row('no-tools', 1, ['text-generation']),
+    row('second', 2, ['text-generation', 'function-calling']),
+  ] };
+  t.mock.timers.tick(30_000);
+  assert.equal(await currentDefaultModel(env), 'second');
 });
 
 test('createCailModel sends the verified gateway JWT as one Bearer credential', async () => {

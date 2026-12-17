@@ -364,12 +364,13 @@ test('no cookie -> a signed session cookie is issued and reused', async () => {
   assert.equal((await second.json()).sessionId, sessionId);
 });
 
-test('new workspaces store the default model and preserve catalog-validated choices', async () => {
+test('a workspace follows the default until its owner picks another model, and follows again when they pick the default', async () => {
   const { env } = makeEnv();
   const { token, gatewayToken, jwks } = await makeRouteCredential();
   configureRequiredIdentity(env, jwks);
   const headers = keyringHeaders(token, gatewayToken);
   env.GATEWAY = { fetch: async () => Response.json({ object: 'list', data: [
+    { id: DEFAULT_CAIL_MODEL, capabilities: ['text-generation', 'function-calling'] },
     { id: 'glm-5.3', capabilities: ['text-generation', 'function-calling'] },
   ] }) };
   const session = new Session(env);
@@ -378,7 +379,7 @@ test('new workspaces store the default model and preserve catalog-validated choi
     ...jsonInit('POST', { name: 'Default model workspace' }), headers,
   });
   const workspace = (await created.json()).workspace;
-  assert.equal(workspace.model, DEFAULT_CAIL_MODEL);
+  assert.equal(workspace.model, undefined);
   const patched = await session.request(app, `/api/workspaces/${workspace.id}`, {
     ...jsonInit('PATCH', { model: 'glm-5.3' }), headers,
   });
@@ -390,6 +391,13 @@ test('new workspaces store the default model and preserve catalog-validated choi
   assert.equal(rejected.status, 400);
   const reloaded = await session.request(app, `/api/workspaces/${workspace.id}`, { headers });
   assert.equal((await reloaded.json()).workspace.model, 'glm-5.3');
+  const followed = await session.request(app, `/api/workspaces/${workspace.id}`, {
+    ...jsonInit('PATCH', { model: DEFAULT_CAIL_MODEL }), headers,
+  });
+  assert.equal(followed.status, 200);
+  const followedWorkspace = (await followed.json()).workspace;
+  assert.equal(followedWorkspace.model, undefined);
+  assert.equal(followedWorkspace.modelChosen, undefined);
 });
 
 test('concurrent anonymous reads issue independent cookies and reject a mixed CSRF session', async () => {
@@ -2143,7 +2151,7 @@ test('import: a valid bundle creates a workspace and its files (round-trip)', as
   assert.equal(res.status, 201);
   const body = await res.json();
   assert.equal(body.workspace.name, 'Roundtrip');
-  assert.equal(body.workspace.model, 'deepseek-v4.1-flash-1214');
+  assert.equal(body.workspace.model, undefined, 'a saved default from an old export follows the current one');
   assert.match(body.workspaceId, /\S/);
 
   // File landed in the agent, and the workspace is listable.

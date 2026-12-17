@@ -56,6 +56,7 @@ test('direct provider authentication errors keep the AI SDK shape and make one a
   const model = createCailModel({
     env: { CAIL_API_BASE: 'https://cail.test', GATEWAY: capture.gateway },
     identityJwt: 'header.payload.signature',
+    model: 'glm-5.3',
   });
   const error = await generateText({ model, prompt: 'hello', maxRetries: 0 })
     .catch((nextError) => nextError);
@@ -81,12 +82,14 @@ test('model calls require the service binding and never use global fetch', async
   assert.throws(() => createCailModel({
     env: { CAIL_API_BASE: 'https://cail.test' },
     identityJwt: 'gateway-jwt',
+    model: 'glm-5.3',
   }), /GATEWAY service binding is required/);
 
   const capture = captureGateway();
   const model = createCailModel({
     env: { CAIL_API_BASE: 'https://cail.test', GATEWAY: capture.gateway },
     identityJwt: 'gateway-jwt',
+    model: 'glm-5.3',
   });
   await generateText({ model, prompt: 'hello', maxRetries: 0 });
   assert.equal(capture.calls.length, 1);
@@ -113,6 +116,7 @@ test('unsafe CAIL_API_BASE values fail before any request or credential exposure
       createCailModel({
         env: { CAIL_API_BASE, GATEWAY: capture.gateway },
         identityJwt: 'secret-gateway-jwt',
+        model: 'glm-5.3',
       });
     } catch (caught) {
       error = caught;
@@ -131,6 +135,7 @@ test('buffered calls use one Bearer credential and only safe server-owned header
     env: { CAIL_API_BASE: 'https://cail.test/gateway///', GATEWAY: capture.gateway },
     identityJwt: 'verified-gateway-jwt',
     sessionId: 'workspace-123',
+    model: 'glm-5.3',
   });
   await generateText({
     model,
@@ -165,7 +170,7 @@ test('buffered calls use one Bearer credential and only safe server-owned header
   assert.equal(headers.get('x-openwebui-model'), null);
   assert.equal(init.credentials, 'omit');
   assert.equal(init.redirect, 'manual');
-  assert.equal(JSON.parse(init.body).model, 'deepseek-v4.1-flash-1214');
+  assert.equal(JSON.parse(init.body).model, 'glm-5.3');
 });
 
 test('provider forwards the caller abort signal to the Gateway Fetcher', async () => {
@@ -175,6 +180,7 @@ test('provider forwards the caller abort signal to the Gateway Fetcher', async (
   const model = createCailModel({
     env: { CAIL_API_BASE: 'https://cail.test', GATEWAY: capture.gateway },
     identityJwt: 'gateway-jwt',
+    model: 'glm-5.3',
   });
 
   await generateText({ model, prompt: 'hello', maxRetries: 0, abortSignal: controller.signal });
@@ -199,6 +205,7 @@ test('chat service bindings accept manual redirects and fail closed on 3xx', asy
   const model = createCailModel({
     env: { CAIL_API_BASE: 'https://cail.test', GATEWAY: gateway },
     identityJwt: 'gateway-jwt',
+    model: 'glm-5.3',
   });
   const error = await generateText({ model, prompt: 'hello', maxRetries: 0 })
     .catch((nextError) => nextError);
@@ -219,6 +226,7 @@ test('streaming calls use the same direct endpoint and one attempt', async () =>
   const model = createCailModel({
     env: { CAIL_API_BASE: 'https://cail.test', GATEWAY: capture.gateway },
     identityJwt: 'gateway-jwt',
+    model: 'glm-5.3',
   });
   const result = streamText({ model, prompt: 'hello', maxRetries: 0 });
   const text = [];
@@ -236,6 +244,7 @@ test('streaming network failures make one upstream request with retries disabled
   const model = createCailModel({
     env: { CAIL_API_BASE: 'https://cail.test', GATEWAY: capture.gateway },
     identityJwt: 'gateway-jwt',
+    model: 'glm-5.3',
   });
   let reported;
   const result = streamText({
@@ -273,6 +282,7 @@ test('tool continuation preserves the direct credential on every request', async
   const model = createCailModel({
     env: { CAIL_API_BASE: 'https://cail.test', GATEWAY: capture.gateway },
     identityJwt: 'gateway-jwt',
+    model: 'glm-5.3',
   });
   const result = await generateText({
     model,
@@ -321,6 +331,7 @@ test('the default model keeps the first title turn on the ordinary automatic too
   const model = createCailModel({
     env: { CAIL_API_BASE: 'https://cail.test', GATEWAY: capture.gateway },
     identityJwt: 'gateway-jwt',
+    model: DEFAULT_CAIL_MODEL,
   });
   const result = generateText({
     model,

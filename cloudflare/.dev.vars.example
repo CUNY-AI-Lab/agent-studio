@@ -6,9 +6,10 @@ SESSION_SECRET=agent-studio-local-development-session-secret
 # The transport appends /v1; a local authenticated model path also needs a real
 # GATEWAY-compatible binding.
 # CAIL_API_BASE=https://tools.ailab.gc.cuny.edu
-# Optional model override; the proxy/AI Gateway resolves this slug.
-# Use a canonical ID from the CAIL Gateway model catalog.
-CAIL_MODEL=deepseek-v4.1-flash-1214
+# Optional: pin the default model to a canonical ID from the CAIL Gateway
+# catalog. Unset, the default is the first tool-calling model the Gateway
+# recommends.
+# CAIL_MODEL=
 # Static public JWKS JSON used to verify the canonical X-CAIL-Identity-JWT
 # header with RS256 for audience cail:agent-studio. Multiple distinct kid
 # values support signing-key rotation overlap. Leave both identity values

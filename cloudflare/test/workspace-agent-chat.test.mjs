@@ -804,6 +804,7 @@ test('gateway 429 quota_exceeded streams the verbatim quota message to the user'
           data: [{ id: DEFAULT_CAIL_MODEL, capabilities: ['text-generation', 'function-calling'] }],
         });
       }
+      if (String(input).startsWith('https://cail.test/v1/catalog')) return new Response('', { status: 503 });
       wireCalls += 1;
       return Response.json({
         error: {
@@ -1332,8 +1333,7 @@ test('repeated framework turns preserve corrections across Stop during a tool an
     async fetch(input, init) {
       if (String(input).endsWith('/v1/models')) {
         catalogCalls += 1;
-        // The legacy workspace below moves to the current default.
-        return Response.json({ object: 'list', data: [{ id: 'deepseek-v4.1-flash-1214', capabilities: ['text-generation', 'function-calling'] }] });
+        return Response.json({ object: 'list', data: [{ id: 'gemma-4-26b-a4b-it', capabilities: ['text-generation', 'function-calling'] }] });
       }
       requests.push(JSON.parse(init.body));
       const counting = requests.length === 1;
@@ -1379,7 +1379,7 @@ test('repeated framework turns preserve corrections across Stop during a tool an
   const legacyWorkspace = {
     id: 'workspace-1', name: 'Survey workspace', description: 'Retain this description',
     createdAt: new Date(0).toISOString(), updatedAt: new Date(0).toISOString(),
-    model: '@cf/deepseek-ai/deepseek-v4-flash-0731',
+    model: '@cf/google/gemma-4-26b-a4b-it',
   };
   await putWorkspace(agent.env, sessionId, legacyWorkspace);
   await agent.syncWorkspace(legacyWorkspace, sessionId);
@@ -1413,8 +1413,8 @@ test('repeated framework turns preserve corrections across Stop during a tool an
     assert.ok(requests[4].messages.some((sent) => sent.role === 'user' && sent.content === message.parts[0].text));
   }
   assert.equal(catalogCalls, 1, 'the migrated selection gets one capability proof');
-  for (const request of requests) assert.equal(request.model, 'deepseek-v4.1-flash-1214');
-  const canonicalWorkspace = { ...legacyWorkspace, model: 'deepseek-v4.1-flash-1214' };
+  for (const request of requests) assert.equal(request.model, 'gemma-4-26b-a4b-it');
+  const canonicalWorkspace = { ...legacyWorkspace, model: 'gemma-4-26b-a4b-it' };
   assert.deepEqual(await getWorkspace(agent.env, sessionId, legacyWorkspace.id), canonicalWorkspace);
   assert.deepEqual(agent.state.workspace, canonicalWorkspace);
   const finalMessages = requests[4].messages;
