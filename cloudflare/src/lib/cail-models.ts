@@ -4,7 +4,6 @@ import { z } from 'zod';
 import { CAIL_APP_SLUG } from './cail-identity';
 import {
   canonicalCailApiBase,
-  resolveCailModelName,
   type CailModelEnv,
 } from './cail-model';
 import { CAIL_MODEL_ID_PATTERN } from './workspace-validation';
@@ -144,5 +143,3 @@ export async function fetchCailModels(options: FetchCailModelsOptions): Promise<
   }
   return { models: chatEntries.map(normalizeEntry) };
 }
-
-export { resolveCailModelName };

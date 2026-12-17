@@ -32,8 +32,10 @@ export interface WorkspaceRecord {
   createdAt: string;
   updatedAt: string;
   galleryId?: string;
-  /** Optional per-workspace canonical Gateway model selection. */
+  /** Canonical Gateway model ID. Absent: the workspace follows the default model. */
   model?: string;
+  /** Set when a person picked `model`; see `withCurrentModel`. */
+  modelChosen?: true;
 }
 
 export interface PanelLayout {

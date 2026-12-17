@@ -22,6 +22,7 @@
         "@cloudflare/ai-chat": "0.12.1",
         "@cloudflare/codemode": "0.5.1",
         "@cloudflare/shell": "0.4.1",
+        "@cuny-ai-lab/cail-client": "6.4.0",
         "@cuny-ai-lab/cail-identity": "5.2.6",
         "@cuny-ai-lab/cail-log": "0.6.4",
         "@modelcontextprotocol/client": "2.3.1",
@@ -232,6 +233,8 @@
     "@csstools/css-syntax-patches-for-csstree": ["@csstools/css-syntax-patches-for-csstree@1.1.7", "", { "peerDependencies": { "css-tree": "^3.2.1" }, "optionalPeers": ["css-tree"] }, "sha512-fQ+05118eQS1cofO3aJpB5efgpBZMvIzwr/sbC8kDLVA5XLG8q1kJV5yzrUAI1f7lvhPnm8fgIjzFB8/O/5Dig=="],
 
     "@csstools/css-tokenizer": ["@csstools/css-tokenizer@4.0.0", "", {}, "sha512-QxULHAm7cNu72w97JUNCBFODFaXpbDg+dP8b/oWFAZ2MTRppA3U00Y2L1HqaS4J6yBqxwa/Y3nMBaxVKbB/NsA=="],
+
+    "@cuny-ai-lab/cail-client": ["@cuny-ai-lab/cail-client@6.4.0", "", { "dependencies": { "zod": "4.6.6" } }, "sha512-Qqa/rfOxS3Q2yZSsTxKacdw+Ld6Etj3LfzjnqFBY7tZN9Ty/kiNU04k0SEgjKA2rvhXibIuhcBdgGewt1AwdnQ=="],
 
     "@cuny-ai-lab/cail-identity": ["@cuny-ai-lab/cail-identity@5.2.6", "", { "dependencies": { "jose": "6.2.3", "zod": "4.4.3" } }, "sha512-j4Klru5ivG6ZWoGQBvIIiI2v7EDwDPiDIOvzsOV73n7LrUj3deCXM4tzFTfhZntaYdonFh4lJ9xs933YwNRnNA=="],
 

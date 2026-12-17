@@ -22,13 +22,11 @@
 
 import { createOpenAICompatible } from '@ai-sdk/openai-compatible';
 import type { LanguageModel } from 'ai';
+import { createCailClient, createTopModelPicker } from '@cuny-ai-lab/cail-client';
 import { CAIL_APP_SLUG } from './cail-identity';
 import { isAllowedCailModelId } from './workspace-validation';
 
-/**
- * Canonical Gateway model ID. Ops can override via CAIL_MODEL, and an
- * individual workspace can persist its own model choice.
- */
+/** Built-in default, used only when the Gateway's catalog has not been read yet. */
 export const DEFAULT_CAIL_MODEL = 'deepseek-v4.1-flash-1214';
 
 export interface CailModelEnv {
@@ -38,14 +36,29 @@ export interface CailModelEnv {
    * slashes are normalized.
    */
   CAIL_API_BASE?: string;
-  /** Optional model override; defaults to DEFAULT_CAIL_MODEL. */
+  /** Pins the default model. Leave it unset to follow the Gateway's first recommended model. */
   CAIL_MODEL?: string;
   /** Service binding to CAIL Model API. Required for deployed model calls. */
   GATEWAY?: Fetcher;
 }
 
-export function resolveCailModelName(env: CailModelEnv): string {
-  return isAllowedCailModelId(env.CAIL_MODEL) ? env.CAIL_MODEL : DEFAULT_CAIL_MODEL;
+const topModel = createTopModelPicker(['function-calling']);
+
+/**
+ * The model for a workspace whose owner hasn't chosen one: the CAIL_MODEL pin,
+ * or else the first tool-calling model the Gateway recommends.
+ */
+export async function currentDefaultModel(env: CailModelEnv): Promise<string> {
+  if (isAllowedCailModelId(env.CAIL_MODEL)) return env.CAIL_MODEL;
+  const gateway = env.GATEWAY;
+  if (!env.CAIL_API_BASE || !gateway) return DEFAULT_CAIL_MODEL;
+  const model = await topModel(createCailClient({
+    app: CAIL_APP_SLUG,
+    baseUrl: canonicalCailApiBase(env.CAIL_API_BASE),
+    fetchImpl: (input, init) => gateway.fetch(input, init),
+  }));
+  if (model === undefined) console.warn('model_catalog_unavailable');
+  return model?.id ?? DEFAULT_CAIL_MODEL;
 }
 
 export interface CreateCailModelOptions {
@@ -54,8 +67,8 @@ export interface CreateCailModelOptions {
   identityJwt: string;
   /** Stable workspace identifier used for Gateway session affinity. */
   sessionId: string;
-  /** Optional per-call model override (falls back to env / default). */
-  model?: string;
+  /** Canonical Gateway model ID for this call. */
+  model: string;
 }
 
 function containsForbiddenControl(value: string): boolean {
@@ -119,7 +132,7 @@ export function createCailModel(options: CreateCailModelOptions): LanguageModel 
   if (!identityJwt) {
     throw new Error('Missing CAIL identity JWT; cannot authenticate the model call.');
   }
-  if (options.model !== undefined && !isAllowedCailModelId(options.model)) {
+  if (!isAllowedCailModelId(options.model)) {
     throw new Error('Model id must be a canonical Gateway model ID.');
   }
 
@@ -171,5 +184,5 @@ export function createCailModel(options: CreateCailModelOptions): LanguageModel 
     fetch: safeFetch,
   });
 
-  return provider(options.model ?? resolveCailModelName(env));
+  return provider(options.model);
 }

@@ -68,13 +68,18 @@ advertise text generation and function calling. The Gateway owns provider
 routing for each model; Agent Studio sends the selected canonical ID through
 its existing service binding and SDK transport.
 
-The configured default is `deepseek-v4.1-flash-1214`. A workspace
-retains its user's selected model; workspaces without a selection use the
-configured default.
+The default is the first tool-calling model the Gateway recommends, read from
+its public catalog and remembered for five minutes. A change to the Gateway's
+recommended list therefore reaches Agent Studio without a release. Setting
+`CAIL_MODEL` pins the default instead. A workspace saves a model only when its
+owner picks one other than the default; every other workspace follows the
+default.
 
 Existing workspaces and imported bundles can contain the previous `@cf/...`
 IDs. A finite mapping verified against the Gateway's native inventory and
-canonical catalog migrates those selections without changing the model.
+canonical catalog migrates those selections without changing the model. Until
+2026-12-17 every workspace saved the default of the day; those saved defaults
+are dropped, so the workspace follows the current default.
 Unmapped selections remain visible as unavailable until the user chooses a
 model. This data migration does not depend on catalog availability; selecting
 or invoking a model still requires current catalog admission and tool support.
