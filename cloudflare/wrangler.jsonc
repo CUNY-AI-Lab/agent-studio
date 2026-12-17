@@ -64,7 +64,7 @@
   "services": [{ "binding": "GATEWAY", "service": "cail-model-api" }],
   "vars": {
     "CAIL_API_BASE": "https://tools.ailab.gc.cuny.edu",
-    "CAIL_MODEL": "deepseek-v4.1-flash-1017",
+    "CAIL_MODEL": "deepseek-v4.1-flash-1214",
     "CAIL_IDENTITY_ISSUER": "https://tools.ailab.gc.cuny.edu/cail-sso",
     "CAIL_CANONICAL_ORIGIN": "https://tools.ailab.gc.cuny.edu",
     "CAIL_BASE_PATH": "/agent-studio",
@@ -120,7 +120,7 @@
       "services": [{ "binding": "GATEWAY", "service": "cail-model-api-staging" }],
       "vars": {
         "CAIL_API_BASE": "https://tools.ailab.gc.cuny.edu",
-        "CAIL_MODEL": "deepseek-v4.1-flash-1017",
+        "CAIL_MODEL": "deepseek-v4.1-flash-1214",
         "CAIL_IDENTITY_ISSUER": "https://tools.ailab.gc.cuny.edu/cail-sso",
         "CAIL_CANONICAL_ORIGIN": "https://tools.ailab.gc.cuny.edu",
         "CAIL_BASE_PATH": "/agent-studio",
