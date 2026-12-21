@@ -69,16 +69,38 @@ test('opening a legacy selection migrates its exact variant once without a catal
     body: JSON.stringify({ name: 'Keep this title' }),
   });
   const workspace = (await created.json()).workspace;
-  const legacy = { ...workspace, model: '@cf/deepseek-ai/deepseek-v4-flash-0731', description: 'Keep this description' };
+  const legacy = { ...workspace, model: '@cf/google/gemma-4-26b-a4b-it', description: 'Keep this description' };
   await putWorkspace(env, sessionId, legacy);
   const opened = await session.request(app, `/api/workspaces/${workspace.id}`);
   assert.equal(opened.status, 200);
-  assert.deepEqual((await opened.json()).workspace, { ...legacy, model: 'deepseek-v4-flash-0731' });
+  assert.deepEqual((await opened.json()).workspace, { ...legacy, model: 'gemma-4-26b-a4b-it' });
   const persisted = await getWorkspaceWithEtag(env, sessionId, workspace.id);
-  assert.equal(persisted.workspace.model, 'deepseek-v4-flash-0731');
+  assert.equal(persisted.workspace.model, 'gemma-4-26b-a4b-it');
   await session.request(app, `/api/workspaces/${workspace.id}`);
   assert.equal((await getWorkspaceWithEtag(env, sessionId, workspace.id)).etag, persisted.etag);
 });
+
+for (const [saved, modelChosen, expected] of [
+  ['@cf/deepseek-ai/deepseek-v4-flash-0731', undefined, undefined],
+  ['deepseek-v4.1-flash-1017', undefined, undefined],
+  ['deepseek-v4.1-flash-1214', undefined, undefined],
+  ['deepseek-v4.1-flash-1214', true, 'deepseek-v4.1-flash-1214'],
+  ['glm-5.3', undefined, 'glm-5.3'],
+]) {
+  test(`opening a workspace saved with ${saved}${modelChosen ? ', chosen by its owner,' : ''} ${expected ? 'keeps it' : 'follows the default'}`, async () => {
+    const { env } = makeEnv();
+    const { session, sessionId } = await openSession(app, env);
+    const created = await session.request(app, '/api/workspaces', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'Saved earlier' }),
+    });
+    const workspace = (await created.json()).workspace;
+    await putWorkspace(env, sessionId, { ...workspace, model: saved, modelChosen });
+    const opened = await session.request(app, `/api/workspaces/${workspace.id}`);
+    assert.equal((await opened.json()).workspace.model, expected);
+    assert.equal((await getWorkspaceWithEtag(env, sessionId, workspace.id)).workspace.model, expected);
+  });
+}
 
 test('opening an unknown legacy variant preserves the choice for explicit replacement', async () => {
   const { env } = makeEnv();
@@ -107,7 +129,7 @@ test('model migration preserves a concurrent canonical selection and title after
     model: '@cf/deepseek-ai/deepseek-v4-flash-0731',
   };
   await putWorkspace(env, sessionId, workspace);
-  const concurrent = { ...workspace, model: 'glm-5.2', name: 'Concurrent title' };
+  const concurrent = { ...workspace, model: 'glm-5.3', name: 'Concurrent title' };
   const originalPut = r2.put.bind(r2);
   let injected = false;
   r2.put = async (key, value, options) => {

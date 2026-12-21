@@ -24,6 +24,7 @@ const workspaceRecordSchema = z.object({
   model: z.string().max(200).refine((id) =>
     CAIL_MODEL_ID_PATTERN.test(id) || /^@cf\/[\w./-]+$/.test(id),
   ).optional(),
+  modelChosen: z.literal(true).optional(),
 }).strict();
 
 // AS-2-2 drift guard (compile-time). `workspaceRecordSchema` above is a
